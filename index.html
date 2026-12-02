@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Year Budget & Savings Planner</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --success: #16a34a;
+      --success-light: #dcfce7;
+      --danger: #dc2626;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .header-card h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .header-card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .selector-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .year-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .year-select {
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .add-year-btn {
+      background: #f1f5f9;
+      border: 1.5px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .add-year-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .month-tabs-wrapper {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+    }
+
+    .month-btn {
+      background: #f1f5f9;
+      border: 1.5px solid transparent;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .month-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .month-btn.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .month-banner {
+      margin-top: 6px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      background: #fafafa;
+      border: 1px solid var(--border);
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .inputs-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrapper input {
+      width: 100%;
+      padding: 10px 50px 10px 14px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-wrapper input:focus {
+      border-color: var(--primary);
+    }
+
+    .input-suffix {
+      position: absolute;
+      right: 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .slider-container input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .slider-bound {
+      font-size: 0.75rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .notes-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      outline: none;
+      resize: vertical;
+      min-height: 60px;
+      margin-top: 6px;
+    }
+
+    .notes-input:focus {
+      border-color: var(--primary);
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .metric-card {
+      border-radius: 16px;
+      padding: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+
+    .metric-card.savings {
+      border-top: 4px solid var(--success);
+    }
+
+    .metric-card.living {
+      border-top: 4px solid var(--primary);
+    }
+
+    .metric-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .metric-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .primary-btn {
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s;
+    }
+
+    .primary-btn:hover {
+      background: #1d4ed8;
+    }
+
+    .secondary-btn {
+      background: #f1f5f9;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .secondary-btn:hover {
+      background: #e2e8f0;
+    }
+
+    .expense-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .expense-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--border);
+      font-size: 0.95rem;
+    }
+
+    .expense-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .expense-note {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .expense-cost {
+      font-weight: 700;
+    }
+
+    .expense-cost.adjustable {
+      color: var(--primary);
+    }
+
+    .history-table-container {
+      margin-top: 16px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    .history-row:hover {
+      background: #f8fafc;
+    }
+
+    .delete-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+    }
+
+    .delete-btn:hover {
+      color: #dc2626;
+    }
+
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card header-card">
+      <h1>Multi-Year Savings & Budget Planner</h1>
+      <p>Dynamic cash-flow: adjusting groceries, rent, lashes, or phone updates your savings immediately.</p>
+
+      <div class="selector-bar">
+        <div class="year-controls">
+          <label for="yearDropdown" style="font-size: 0.85rem; font-weight: 600; color: var(--muted);">Select Year:</label>
+          <select id="yearDropdown" class="year-select" onchange="onYearChange()"></select>
+          <button class="add-year-btn" onclick="promptAddYear()">+ Add Future Year</button>
+        </div>
+
+        <div class="month-tabs-wrapper" id="monthTabs"></div>
+      </div>
+
+      <div class="month-banner" id="monthBanner"></div>
+    </div>
+
+    <!-- Active Month Inputs -->
+    <div class="card">
+      <div class="inputs-grid">
+        <div class="input-group">
+          <label for="salaryInput">Monthly Paycheck (Net Take-Home on 9th)</label>
+          <div class="input-wrapper">
+            <input type="number" id="salaryInput" value="22500" step="100" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <div class="slider-container">
+            <span class="slider-bound">15k</span>
+            <input type="range" id="salarySlider" min="15000" max="35000" step="100" value="22500" />
+            <span class="slider-bound">35k</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="grantInput">Grants / Refunds / One-Off Inflows</label>
+          <div class="input-wrapper">
+            <input type="number" id="grantInput" value="3000" step="100" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">Accommodation grant (Dec: +3,000) or old deposit refund (Jan: +6,500)</span>
+        </div>
+      </div>
+
+      <div class="inputs-grid" style="margin-top: 16px;">
+        <div class="input-group">
+          <label for="rentInput" id="rentLabel">Housing Outflows (Rent / Move-In / Deposit)</label>
+          <div class="input-wrapper">
+            <input type="number" id="rentInput" value="7500" step="50" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <div class="slider-container">
+            <span class="slider-bound">5k</span>
+            <input type="range" id="rentSlider" min="5000" max="20000" step="50" value="7500" />
+            <span class="slider-bound">20k</span>
+          </div>
+          <span id="rentHelpText" style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">Current monthly rent obligation</span>
+        </div>
+
+        <!-- Dynamic Grocery Input & Slider -->
+        <div class="input-group">
+          <label for="groceryInput">Adjustable Groceries (Your Share)</label>
+          <div class="input-wrapper">
+            <input type="number" id="groceryInput" value="3000" step="50" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <div class="slider-container">
+            <span class="slider-bound">1.5k</span>
+            <input type="range" id="grocerySlider" min="1500" max="6000" step="50" value="3000" />
+            <span class="slider-bound">6k</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">Living together: reducing this directly increases your savings</span>
+        </div>
+      </div>
+
+      <div class="inputs-grid" style="margin-top: 16px;">
+        <div class="input-group">
+          <label for="eyelashInput">Eyelash Care (Personal Spending)</label>
+          <div class="input-wrapper">
+            <input type="number" id="eyelashInput" value="1200" step="50" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <div class="slider-container">
+            <span class="slider-bound">0</span>
+            <input type="range" id="eyelashSlider" min="0" max="3000" step="50" value="1200" />
+            <span class="slider-bound">3k</span>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="phoneInput">Phone Plan (e.g., 700 or 750 CZK)</label>
+          <div class="input-wrapper">
+            <input type="number" id="phoneInput" value="700" step="10" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <div class="slider-container">
+            <span class="slider-bound">300</span>
+            <input type="range" id="phoneSlider" min="300" max="1500" step="10" value="700" />
+            <span class="slider-bound">1.5k</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Specific Move-in Admin & Deposit Fee Input -->
+      <div class="inputs-grid" style="margin-top: 16px;">
+        <div class="input-group">
+          <label for="moveFeeInput">One-Off Move Admin Fee / Advance Holding</label>
+          <div class="input-wrapper">
+            <input type="number" id="moveFeeInput" value="1500" step="50" />
+            <span class="input-suffix">CZK</span>
+          </div>
+          <span style="font-size: 0.75rem; color: var(--muted); margin-top: 4px;">Dec: 1,500 CZK fee already paid for Feb move-in (0 in standard months)</span>
+        </div>
+      </div>
+
+      <div class="input-group" style="margin-top: 16px;">
+        <label for="monthNotes">Month Log & Personal Notes:</label>
+        <textarea id="monthNotes" class="notes-input" placeholder="e.g. Spent less on groceries, saved extra 800 CZK..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary-btn" onclick="saveMonthlyRecord()">💾 Save This Month's Record</button>
+        <button class="secondary-btn" onclick="exportRecords()">📤 Export Records (JSON)</button>
+      </div>
+    </div>
+
+    <!-- Live Calculated Cards -->
+    <div class="metrics-grid">
+      <div class="metric-card savings">
+        <div class="metric-label">Calculated Net Savings Stash</div>
+        <div class="metric-val" id="savingsDisplay">0 CZK</div>
+        <div class="metric-sub" id="savingsSubDisplay">Savings Rate: 0%</div>
+      </div>
+
+      <div class="metric-card living">
+        <div class="metric-label">Total Outflows & Living Expenses</div>
+        <div class="metric-val" id="livingDisplay">0 CZK</div>
+        <div class="metric-sub" id="livingSubDisplay">Living Share: 0%</div>
+      </div>
+    </div>
+
+    <!-- Living Expense Breakdown Envelope -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+        <h3 style="font-size: 1.1rem; font-weight: 700;">Monthly Outflow Envelope</h3>
+        <span id="targetCompareDisplay" style="font-size: 0.9rem; font-weight: 700; color: var(--muted);">Target 35%: 7,875 CZK</span>
+      </div>
+      <div class="expense-list" id="expenseList"></div>
+    </div>
+
+    <!-- History Log Table -->
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h3 style="font-size: 1.1rem; font-weight: 700;">📜 Previous Months History Log</h3>
+        <span style="font-size: 0.8rem; color: var(--muted);">Stored locally in your browser</span>
+      </div>
+      <p style="font-size: 0.82rem; color: var(--muted); margin-top: 4px;">Track how your grocery optimizations and move payments impact net savings.</p>
+
+      <div class="history-table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Period</th>
+              <th>Income</th>
+              <th>Rent/Move</th>
+              <th>Groceries</th>
+              <th>Lashes</th>
+              <th>Net Savings</th>
+              <th>Savings %</th>
+              <th>Notes</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let availableYears = [2026, 2027, 2028, 2029, 2030];
+    let selectedYear = 2026;
+    let selectedMonthIdx = 11;
+
+    const monthNames = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December"
+    ];
+
+    function formatCZK(val) {
+      return Math.round(val).toLocaleString("cs-CZ") + " CZK";
+    }
+
+    function initYears() {
+      try {
+        const stored = JSON.parse(localStorage.getItem("brno_budget_years"));
+        if (Array.isArray(stored) && stored.length > 0) availableYears = stored;
+      } catch (e) {}
+      renderYearDropdown();
+    }
+
+    function renderYearDropdown() {
+      const dropdown = document.getElementById("yearDropdown");
+      dropdown.innerHTML = "";
+      availableYears.forEach(yr => {
+        const opt = document.createElement("option");
+        opt.value = yr;
+        opt.textContent = yr;
+        if (yr === selectedYear) opt.selected = true;
+        dropdown.appendChild(opt);
+      });
+    }
+
+    function onYearChange() {
+      selectedYear = parseInt(document.getElementById("yearDropdown").value);
+      selectedMonthIdx = (selectedYear === 2026) ? 11 : 0;
+      renderMonthTabs();
+      applyPreset();
+    }
+
+    function promptAddYear() {
+      const input = prompt("Enter the year to add (e.g. 2031):");
+      if (!input) return;
+      const yr = parseInt(input.trim());
+      if (isNaN(yr) || yr < 2020 || yr > 2050) return;
+      if (!availableYears.includes(yr)) {
+        availableYears.push(yr);
+        availableYears.sort((a, b) => a - b);
+        localStorage.setItem("brno_budget_years", JSON.stringify(availableYears));
+        selectedYear = yr;
+        renderYearDropdown();
+        onYearChange();
+      }
+    }
+
+    function renderMonthTabs() {
+      const container = document.getElementById("monthTabs");
+      container.innerHTML = "";
+      let startMonth = (selectedYear === 2026) ? 11 : 0;
+
+      for (let i = startMonth; i < 12; i++) {
+        const btn = document.createElement("button");
+        btn.className = "month-btn" + (i === selectedMonthIdx ? " active" : "");
+        btn.textContent = monthNames[i];
+        btn.onclick = () => {
+          selectedMonthIdx = i;
+          renderMonthTabs();
+          applyPreset();
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    function applyPreset() {
+      let salary = 22700;
+      let grant = 0;
+      let rent = 8000;
+      let grocery = 3000;
+      let eyelash = 1200;
+      let phone = 700;
+      let moveFee = 0;
+      let note = "";
+
+      if (selectedYear === 2026 && selectedMonthIdx === 11) {
+        // December 2026
+        salary = 22500;
+        grant = 3000; // MUNI accommodation grant
+        rent = 7500;  // Current rent
+        grocery = 3000; // Realistic shared grocery baseline
+        eyelash = 1200;
+        phone = 700;
+        moveFee = 1500; // 1,500 CZK deposit/admin fee paid for Feb move-in
+        note = "December 2026: Old rent 7,500 CZK; 1,500 CZK Feb holding/admin fee paid; +3,000 CZK accommodation grant received.";
+      } else if (selectedYear === 2027 && selectedMonthIdx === 0) {
+        // January 2027
+        salary = 18000;
+        grant = 6500;  // Expected old apartment deposit return (Jan 31)
+        rent = 15500;  // Old rent 7,500 CZK + 8,000 CZK upfront Feb monthly rent
+        grocery = 3000;
+        eyelash = 1200;
+        phone = 700;
+        moveFee = 0;
+        note = "January 2027: Paying old rent (7,500 CZK) + Feb rent upfront (8,000 CZK) = 15,500 CZK. +6,500 CZK deposit returned Jan 31.";
+      } else if (selectedYear === 2027 && selectedMonthIdx === 1) {
+        // February 2027
+        salary = 27100; // 5-day January sprint payout lands Feb 9
+        rent = 8000;    // Standard new rent (already paid in Jan, so zero due Feb 1st, or reserve for March)
+        grocery = 3000;
+        eyelash = 1200;
+        phone = 700;
+        moveFee = 0;
+        note = "February 2027: Sprint payout (~27.1k net); regular single new rent rhythm settles in.";
+      } else {
+        note = `${monthNames[selectedMonthIdx]} ${selectedYear}: Standard 4-day work schedule (~22,700 CZK net).`;
+      }
+
+      document.getElementById("salaryInput").value = salary;
+      document.getElementById("salarySlider").value = salary;
+      document.getElementById("grantInput").value = grant;
+      document.getElementById("rentInput").value = rent;
+      document.getElementById("rentSlider").value = rent;
+      document.getElementById("groceryInput").value = grocery;
+      document.getElementById("grocerySlider").value = grocery;
+      document.getElementById("eyelashInput").value = eyelash;
+      document.getElementById("eyelashSlider").value = eyelash;
+      document.getElementById("phoneInput").value = phone;
+      document.getElementById("phoneSlider").value = phone;
+      document.getElementById("moveFeeInput").value = moveFee;
+      document.getElementById("monthNotes").value = "";
+      document.getElementById("monthBanner").innerHTML = `<strong>${monthNames[selectedMonthIdx]} ${selectedYear} Plan:</strong> ${note}`;
+
+      recalc();
+    }
+
+    function recalc() {
+      const salary = parseFloat(document.getElementById("salaryInput").value) || 0;
+      const grant = parseFloat(document.getElementById("grantInput").value) || 0;
+      const rent = parseFloat(document.getElementById("rentInput").value) || 0;
+      const grocery = parseFloat(document.getElementById("groceryInput").value) || 0;
+      const eyelash = parseFloat(document.getElementById("eyelashInput").value) || 0;
+      const phone = parseFloat(document.getElementById("phoneInput").value) || 0;
+      const moveFee = parseFloat(document.getElementById("moveFeeInput").value) || 0;
+
+      const totalInflow = salary + grant;
+
+      const expenses = [
+        { name: "Rent & Housing Outflows", cost: rent, note: "Held from 9th until 1st", adjustable: true },
+        { name: "Healthy Food & Groceries", cost: grocery, note: "Adjustable (saving here goes directly into your bank stash)", adjustable: true },
+        { name: "Eyelash Care", cost: eyelash, note: "Adjustable lash refill/styling", adjustable: true },
+        { name: "Treat & Pocket Money", cost: 1000, note: "Casual cafe / personal treat buffer" },
+        { name: "Phone Subscription", cost: phone, note: "Adjustable mobile carrier plan", adjustable: true },
+        { name: "Transit Sinking Fund", cost: 500, note: "Brno municipal transit allocation" },
+        { name: "Household Sundries", cost: 350, note: "Shared household toiletries/cleaning" }
+      ];
+
+      if (moveFee > 0) {
+        expenses.splice(1, 0, { 
+          name: "Feb Move Holding / Admin Fee", 
+          cost: moveFee, 
+          note: "Paid upfront in December for February move-in", 
+          adjustable: true 
+        });
+      }
+
+      const container = document.getElementById("expenseList");
+      container.innerHTML = "";
+
+      let totalLivingOutflows = 0;
+      expenses.forEach(exp => {
+        totalLivingOutflows += exp.cost;
+        const row = document.createElement("div");
+        row.className = "expense-item";
+        row.innerHTML = `
+          <div class="expense-info">
+            <strong>${exp.name}</strong>
+            <span class="expense-note">${exp.note}</span>
+          </div>
+          <div class="expense-cost ${exp.adjustable ? 'adjustable' : ''}">${formatCZK(exp.cost)}</div>
+        `;
+        container.appendChild(row);
+      });
+
+      // Savings is dynamically total inflows minus total expenses
+      const netSavings = totalInflow - totalLivingOutflows;
+      const target35 = salary * 0.35;
+      const actualSavingsRate = totalInflow > 0 ? ((netSavings / totalInflow) * 100).toFixed(1) : 0;
+      const actualLivingRate = totalInflow > 0 ? ((totalLivingOutflows / totalInflow) * 100).toFixed(1) : 0;
+      const diffFromTarget = netSavings - target35;
+
+      document.getElementById("savingsDisplay").textContent = formatCZK(netSavings);
+      document.getElementById("savingsSubDisplay").textContent = `Savings Rate: ${actualSavingsRate}% of total inflows (${diffFromTarget >= 0 ? '+' : ''}${formatCZK(diffFromTarget)} vs 35% goal)`;
+
+      document.getElementById("livingDisplay").textContent = formatCZK(totalLivingOutflows);
+      document.getElementById("livingSubDisplay").textContent = `Living Share: ${actualLivingRate}% of total inflows`;
+
+      const targetCompareEl = document.getElementById("targetCompareDisplay");
+      targetCompareEl.textContent = `Target 35%: ${formatCZK(target35)} | Actual: ${formatCZK(netSavings)}`;
+      if (diffFromTarget >= 0) {
+        targetCompareEl.style.color = "var(--success)";
+      } else {
+        targetCompareEl.style.color = "var(--danger)";
+      }
+    }
+
+    function getStoredRecords() {
+      try {
+        return JSON.parse(localStorage.getItem("brno_multiyear_budget_history")) || [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveMonthlyRecord() {
+      const salary = parseFloat(document.getElementById("salaryInput").value) || 0;
+      const rent = parseFloat(document.getElementById("rentInput").value) || 0;
+      const grocery = parseFloat(document.getElementById("groceryInput").value) || 0;
+      const eyelash = parseFloat(document.getElementById("eyelashInput").value) || 0;
+      const moveFee = parseFloat(document.getElementById("moveFeeInput").value) || 0;
+      const grant = parseFloat(document.getElementById("grantInput").value) || 0;
+      const notes = document.getElementById("monthNotes").value.trim();
+
+      const totalInflow = salary + grant;
+      const totalLivingOutflows = rent + moveFee + grocery + eyelash + 1000 + 700 + 500 + 350;
+      const netSavings = totalInflow - totalLivingOutflows;
+      const savingsRate = totalInflow > 0 ? ((netSavings / totalInflow) * 100).toFixed(1) + "%" : "0%";
+
+      const record = {
+        id: Date.now(),
+        dateSaved: new Date().toLocaleDateString("en-GB"),
+        periodLabel: `${monthNames[selectedMonthIdx]} ${selectedYear}`,
+        income: totalInflow,
+        rent: rent + moveFee,
+        grocery: grocery,
+        eyelash: eyelash,
+        savings: netSavings,
+        rate: savingsRate,
+        notes: notes || "No additional notes recorded."
+      };
+
+      const records = getStoredRecords();
+      records.unshift(record);
+      localStorage.setItem("brno_multiyear_budget_history", JSON.stringify(records));
+
+      renderHistoryTable();
+      alert(`Saved record for ${record.periodLabel}!`);
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById("historyTableBody");
+      const records = getStoredRecords();
+
+      tbody.innerHTML = "";
+
+      if (records.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No saved monthly records yet. Hit "Save This Month's Record" to start logging.</td></tr>`;
+        return;
+      }
+
+      records.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.className = "history-row";
+        tr.innerHTML = `
+          <td><strong>${r.periodLabel}</strong><br><span style="font-size: 0.75rem; color: var(--muted);">${r.dateSaved}</span></td>
+          <td>${formatCZK(r.income)}</td>
+          <td>${formatCZK(r.rent)}</td>
+          <td>${formatCZK(r.grocery !== undefined ? r.grocery : 3000)}</td>
+          <td>${formatCZK(r.eyelash !== undefined ? r.eyelash : 1200)}</td>
+          <td><strong style="color: var(--success);">${formatCZK(r.savings)}</strong></td>
+          <td><span style="font-weight: 600; color: var(--primary);">${r.rate}</span></td>
+          <td style="max-width: 220px; font-size: 0.8rem; line-height: 1.4;">${r.notes}</td>
+          <td><button class="delete-btn" title="Delete record" onclick="deleteRecord(${r.id})">&times;</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteRecord(id) {
+      if (confirm("Delete this entry from your history?")) {
+        const records = getStoredRecords().filter(r => r.id !== id);
+        localStorage.setItem("brno_multiyear_budget_history", JSON.stringify(records));
+        renderHistoryTable();
+      }
+    }
+
+    function exportRecords() {
+      const records = getStoredRecords();
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `brno_multiyear_budget_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function linkInputAndSlider(inputId, sliderId) {
+      const input = document.getElementById(inputId);
+      const slider = document.getElementById(sliderId);
+      input.addEventListener("input", () => {
+        slider.value = input.value;
+        recalc();
+      });
+      slider.addEventListener("input", () => {
+        input.value = slider.value;
+        recalc();
+      });
+    }
+
+    linkInputAndSlider("salaryInput", "salarySlider");
+    linkInputAndSlider("rentInput", "rentSlider");
+    linkInputAndSlider("groceryInput", "grocerySlider");
+    linkInputAndSlider("eyelashInput", "eyelashSlider");
+    linkInputAndSlider("phoneInput", "phoneSlider");
+
+    document.getElementById("grantInput").addEventListener("input", recalc);
+    document.getElementById("moveFeeInput").addEventListener("input", recalc);
+
+    initYears();
+    renderMonthTabs();
+    applyPreset();
+    renderHistoryTable();
+  </script>
+</body>
+</html>
